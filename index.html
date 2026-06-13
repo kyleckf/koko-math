@@ -102,6 +102,22 @@
     font-size: clamp(40px, 12vw, 96px); font-weight: bold; color: var(--leaf-d);
     text-shadow: 0 3px 0 #fff; letter-spacing: 2px;
   }
+
+  /* vertical (stacked) sum: number on top, operator + number below, line, then ? */
+  .vsum {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0 18px;
+    background: rgba(255,255,255,.6);
+    border-radius: 24px;
+    padding: 14px 30px 18px;
+    font-size: clamp(46px, 13vw, 92px); font-weight: bold; color: var(--leaf-d);
+  }
+  .vsum .op  { color: var(--bark); justify-self: start; }
+  .vsum .num { justify-self: end; }
+  .vsum .bar { grid-column: 1 / -1; height: 7px; border-radius: 6px; background: var(--bark); margin: 6px 0; }
+  .vsum .ans { grid-column: 1 / -1; justify-self: end; color: var(--pink); }
   .visuals {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
     gap: 8px; max-width: 92vw; font-size: clamp(24px, 7vw, 44px);
@@ -145,6 +161,56 @@
   /* ---------- stars ---------- */
   .stars { display:flex; gap:4px; font-size: clamp(20px,5vw,28px); }
   .star.off { filter: grayscale(1) opacity(.35); }
+  .stagelabel { font-size: clamp(14px,3.4vw,20px); font-weight:bold; color:var(--bark); margin-right:8px; }
+
+  /* ---------- Koko + friend pair ---------- */
+  .pair { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+  .pair.big { margin-bottom:6px; }
+  .pair .koko, .pair .friend { line-height:1; display:inline-block; }
+  .friend.pop { animation: pop .45s ease; }
+
+  /* ---------- journey map ---------- */
+  .map { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center;
+         max-width:380px; margin:16px auto; }
+  .stop {
+    width: clamp(40px,11vw,52px); height: clamp(40px,11vw,52px);
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:#e3e3e3; font-size: clamp(22px,6vw,30px);
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.08);
+  }
+  .stop.done { background: var(--leaf); }
+  .stop.here { background: var(--sun); outline:4px solid #fff; animation: bounce 1s ease infinite; }
+
+  /* ---------- Mario-style world map (straight line of 10 stops) ---------- */
+  .worldwrap { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:100px 0 14px; }
+  .world { display:flex; align-items:center; width:max-content; min-width:max-content; padding:0 40px; margin:0 auto; }
+  .wstop { display:flex; flex-direction:column; align-items:center; position:relative; }
+  .wnode {
+    width: clamp(56px,15vw,72px); height: clamp(56px,15vw,72px); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size: clamp(28px,8vw,38px); background:#fff; z-index:2;
+    box-shadow:0 5px 0 rgba(0,0,0,.12);
+  }
+  .wnode.done    { background: var(--leaf); }
+  .wnode.current { background: var(--sun); outline:5px solid #fff; transform:scale(1.12); }
+  .wnode.goal    { background:#fff3c4; font-size: clamp(30px,9vw,42px); }
+  .wpath { width: clamp(34px,8vw,64px); height:8px; background: var(--bark); opacity:.4; }
+  .wpath.done { background: var(--leaf); opacity:1; }
+  .wlabel { font-size: clamp(11px,3vw,14px); font-weight:bold; color:var(--ink); margin-top:6px;
+            max-width:84px; text-align:center; min-height:1.2em; }
+  .wkoko { font-size: clamp(34px,9vw,46px); position:absolute; top: calc(-1 * clamp(40px,11vw,52px)); z-index:3;
+           animation: bounce 1.1s ease infinite; }
+
+  /* ---------- skip-counting stepping stones ---------- */
+  .seq { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; max-width:94vw; }
+  .stone {
+    min-width: clamp(54px,14vw,84px); height: clamp(54px,14vw,84px); padding:0 12px;
+    display:flex; align-items:center; justify-content:center;
+    background:#fff; border-radius:18px; color:var(--leaf-d);
+    font-size: clamp(30px,8vw,48px); font-weight:bold;
+    box-shadow:0 5px 0 rgba(0,0,0,.1);
+  }
+  .stone.q { background: var(--sun); color:#fff; }
 
   /* ---------- confetti / reward ---------- */
   #reward {
@@ -179,6 +245,8 @@
   <div class="koko">🐨</div>
   <div class="speech">What shall we play?</div>
   <button class="bigbtn green" onclick="startMath()">➕➖ Add &amp; Subtract</button>
+  <button class="bigbtn pink"  onclick="startWord()">🍎 Story Problems</button>
+  <button class="bigbtn sun"   onclick="startSkip()">🔢 Skip Counting</button>
   <button class="bigbtn blue"  onclick="startShapes()">🔺 Shapes &amp; Patterns</button>
 </section>
 
@@ -186,26 +254,33 @@
 <section id="game" class="screen" style="display:none">
   <div class="topbar">
     <button class="iconbtn" onclick="goMenu()" title="Home">🏠</button>
-    <div class="pill"><span class="stars" id="starRow"></span></div>
+    <div class="pill"><span class="stagelabel" id="stageLabel"></span><span class="stars" id="starRow"></span></div>
     <button class="iconbtn" id="muteBtn" onclick="toggleMute()" title="Sound">🔊</button>
   </div>
   <div class="stage" id="stage"><!-- filled by JS --></div>
 </section>
 
+<!-- ================= WORLD MAP (before each stop) ================= -->
+<section id="world" class="screen">
+  <button class="iconbtn" onclick="goMenu()" title="Home" style="position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:14px">🏠</button>
+  <h1 id="worldTitle" style="margin:2px 0">Stop 1 of 10</h1>
+  <div class="speech" id="worldMsg"></div>
+  <div class="worldwrap"><div class="world" id="worldPath"></div></div>
+  <button class="bigbtn green" onclick="startWorldStage()">Let's Go! ▶</button>
+</section>
+
 <!-- ================= REWARD ================= -->
 <div id="reward">
-  <div class="rewardcard">
-    <div class="koko bounce">🐨</div>
-    <h1 style="margin:4px 0">Hooray!</h1>
-    <div class="speech" id="rewardMsg">You earned 5 stars! ⭐</div>
-    <button class="bigbtn sun" onclick="closeReward()">Keep Playing ▶</button>
-  </div>
+  <div class="rewardcard" id="rewardCard"><!-- filled by JS --></div>
 </div>
 
 <script>
 /* ============================================================
    Koko's Math Adventure — single-file kids math game
-   Two games: Add/Subtract within 20, Shapes & Patterns
+   Games: Add/Subtract (vertical), Story Problems, Skip Counting,
+          Shapes & Patterns.
+   Journey: 10 stops, a new animal friend at each. 5 correct
+   answers = 1 stop. Finish all 10 -> every friend cheers.
    ============================================================ */
 
 const CHILD_NAME = ""; // optional: put her name here, e.g. "Mia"
@@ -238,9 +313,33 @@ function toggleMute(){
 
 /* ---------- state ---------- */
 let stars = 0;
-const STARS_FOR_REWARD = 5;
+const STARS_FOR_REWARD = 5;   // correct answers to complete one journey stage
 let mathLevel = 1;            // ramps up
-let currentGame = null;       // 'math' | 'shapes'
+let currentGame = null;       // 'math' | 'word' | 'skip' | 'shapes'
+
+/* ---------- the journey: 10 stops, a new friend at each ---------- */
+const TOTAL_STAGES = 10;
+let journeyStage = 0;         // 0-based index of the current stop (0..9)
+const FRIENDS = [
+  {emoji:"🐰", name:"Bonnie the Bunny"},
+  {emoji:"🦊", name:"Felix the Fox"},
+  {emoji:"🐢", name:"Tilly the Turtle"},
+  {emoji:"🦉", name:"Ollie the Owl"},
+  {emoji:"🐸", name:"Freddy the Frog"},
+  {emoji:"🐧", name:"Pippa the Penguin"},
+  {emoji:"🦒", name:"Gigi the Giraffe"},
+  {emoji:"🐼", name:"Paddy the Panda"},
+  {emoji:"🦘", name:"Joey the Kangaroo"},
+  {emoji:"🦁", name:"Leo the Lion"},
+];
+// Koko + the current stop's friend, shown together during the questions
+function stageHeader(size){
+  const f = FRIENDS[journeyStage] || FRIENDS[0];
+  return `<div class="pair">
+    <span class="koko bounce" style="font-size:${size}">🐨</span>
+    <span class="friend" style="font-size:${size}">${f.emoji}</span>
+  </div>`;
+}
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -258,30 +357,141 @@ function renderStars(){
   let html = "";
   for(let i=0;i<STARS_FOR_REWARD;i++) html += `<span class="star ${i<stars?'':'off'}">⭐</span>`;
   $('starRow').innerHTML = html;
+  const sl = $('stageLabel');
+  if(sl) sl.textContent = `Stop ${Math.min(journeyStage+1, TOTAL_STAGES)}/${TOTAL_STAGES}`;
 }
 
 function addStar(){
   stars++; sndStar(); renderStars();
   if(stars >= STARS_FOR_REWARD){
-    setTimeout(showReward, 500);
+    setTimeout(completeStage, 500);
   }
 }
 
 /* ---------- navigation ---------- */
 function goMenu(){ currentGame=null; showScreen('menu'); }
-function startMath(){ currentGame='math'; stars=0; mathLevel=1; showScreen('game'); renderStars(); nextMath(); }
-function startShapes(){ currentGame='shapes'; stars=0; showScreen('game'); renderStars(); nextShapes(); }
+function startMath(){ currentGame='math'; stars=0; mathLevel=1; renderStars(); showWorldMap(nextMath); }
+function startWord(){ currentGame='word'; stars=0; renderStars(); showWorldMap(nextWord); }
+function startSkip(){ currentGame='skip'; stars=0; renderStars(); showWorldMap(nextSkip); }
+function startShapes(){ currentGame='shapes'; stars=0; renderStars(); showWorldMap(nextShapes); }
 
-/* ---------- reward / confetti ---------- */
-function showReward(){
-  $('rewardMsg').textContent = "You earned 5 stars! ⭐ Great job" + (CHILD_NAME?(", "+CHILD_NAME):"") + "!";
+/* ---------- world map shown before each stop ---------- */
+let worldThen = null;
+function showWorldMap(then){
+  worldThen = then;
+  const f = FRIENDS[journeyStage];
+  const atGoal = journeyStage === TOTAL_STAGES - 1;
+  $('worldTitle').textContent = `Stop ${journeyStage+1} of ${TOTAL_STAGES}`;
+  $('worldMsg').innerHTML = atGoal
+    ? `The last stop! Reach the castle 🏰 with <b>${f.name}</b> ${f.emoji}`
+    : `Koko is visiting <b>${f.name}</b> ${f.emoji}`;
+
+  let html = "";
+  for(let i=0;i<TOTAL_STAGES;i++){
+    if(i > 0) html += `<div class="wpath ${i <= journeyStage ? 'done':''}"></div>`;
+    const isGoal = i === TOTAL_STAGES - 1;
+    let cls = "wnode", inner, label = "";
+    if(i < journeyStage){                       // already done
+      cls += " done";  inner = isGoal ? "🏰" : FRIENDS[i].emoji;
+      label = isGoal ? "Castle" : FRIENDS[i].name.split(" ")[0];
+    } else if(i === journeyStage){              // current stop (Koko is here)
+      cls += " current" + (isGoal ? " goal" : "");
+      inner = isGoal ? "🏰" : FRIENDS[i].emoji;
+      label = isGoal ? "Castle" : FRIENDS[i].name.split(" ")[0];
+    } else {                                    // not reached yet
+      if(isGoal){ cls += " goal"; inner = "🏰"; label = "Castle"; }
+      else { inner = "❔"; }
+    }
+    const koko = (i === journeyStage) ? `<div class="wkoko">🐨</div>` : "";
+    html += `<div class="wstop">${koko}<div class="${cls}">${inner}</div><div class="wlabel">${label}</div></div>`;
+  }
+  $('worldPath').innerHTML = html;
+  showScreen('world');
+  // center the current stop in view (for the wider, scrolling maps)
+  setTimeout(()=>{
+    const cur = document.querySelector('#worldPath .current');
+    if(cur && cur.scrollIntoView) cur.scrollIntoView({inline:'center', block:'nearest'});
+  }, 60);
+}
+function startWorldStage(){
+  sndTap();
+  showScreen('game');
+  if(typeof worldThen === 'function') worldThen();
+}
+
+/* ---------- the journey: stage complete, map, finale ---------- */
+function resumeGame(){
+  if(currentGame==='math') nextMath();
+  else if(currentGame==='word') nextWord();
+  else if(currentGame==='skip') nextSkip();
+  else nextShapes();
+}
+
+// build the little progress map. `met` = how many stops are done so far.
+function buildMap(met){
+  let html = '<div class="map">';
+  for(let i=0;i<TOTAL_STAGES;i++){
+    if(i < met)        html += `<div class="stop done">${FRIENDS[i].emoji}</div>`;
+    else if(i === met) html += `<div class="stop here">🐨</div>`;   // Koko heading here next
+    else               html += `<div class="stop">❔</div>`;
+  }
+  return html + '</div>';
+}
+
+function completeStage(){
+  const friend = FRIENDS[journeyStage];
+  if(journeyStage >= TOTAL_STAGES - 1){
+    showFinale();
+  } else {
+    showStageReward(friend);
+  }
+}
+
+function showStageReward(friend){
+  const met = journeyStage + 1;   // this stop is now done
+  $('rewardCard').innerHTML = `
+    <div class="pair big">
+      <span class="koko bounce" style="font-size:clamp(56px,15vw,96px)">🐨</span>
+      <span class="friend pop"  style="font-size:clamp(56px,15vw,96px)">${friend.emoji}</span>
+    </div>
+    <h1 style="margin:4px 0">You did it!</h1>
+    <div class="speech">Koko made a new friend:<br><b>${friend.name}</b>! 🎉</div>
+    ${buildMap(met)}
+    <div>
+      <button class="bigbtn sun"  onclick="nextStage(true)">Keep Going ▶</button>
+      <button class="bigbtn blue" onclick="nextStage(false)">Pick Another Game 🎮</button>
+    </div>`;
   $('reward').classList.add('show');
   launchConfetti();
 }
-function closeReward(){
+
+function showFinale(){
+  $('rewardCard').innerHTML = `
+    <h1 style="margin:4px 0">🎉 You finished the journey! 🎉</h1>
+    <div class="pair big" style="font-size:clamp(38px,11vw,64px)">
+      <span class="koko bounce">🐨</span>
+      ${FRIENDS.map(f=>`<span class="friend pop">${f.emoji}</span>`).join("")}
+    </div>
+    <div class="speech">All ${TOTAL_STAGES} friends are cheering for you!<br>Amazing job${CHILD_NAME?(", "+CHILD_NAME):""}! 🌟</div>
+    <button class="bigbtn green" onclick="restartJourney()">Play Again 🔄</button>`;
+  $('reward').classList.add('show');
+  launchConfetti();
+  setTimeout(launchConfetti, 600);
+  setTimeout(launchConfetti, 1200);
+}
+
+// advance to the next stop; keepCategory=true continues same game, false returns to menu
+function nextStage(keepCategory){
   $('reward').classList.remove('show');
+  journeyStage++;
   stars = 0; renderStars();
-  if(currentGame==='math') nextMath(); else nextShapes();
+  if(keepCategory) showWorldMap(resumeGame); else goMenu();
+}
+
+function restartJourney(){
+  $('reward').classList.remove('show');
+  journeyStage = 0; stars = 0; renderStars();
+  goMenu();
 }
 function launchConfetti(){
   const emojis = ["🎉","⭐","🌿","🐨","💚","🎈","✨"];
@@ -296,16 +506,15 @@ function launchConfetti(){
   }
 }
 
-/* ---------- koala reaction ---------- */
+/* ---------- koala + friend reaction ---------- */
 function reactKoko(good){
-  // briefly show a reacting koala face in the stage if present
-  const k = document.querySelector('#stage .koko');
-  if(k){
-    k.classList.remove('bounce','shake');
-    void k.offsetWidth;
-    k.classList.add(good?'bounce':'shake');
-    k.textContent = good ? "🐨" : "🐨";
-  }
+  ['#stage .koko', '#stage .friend'].forEach(sel=>{
+    const el = document.querySelector(sel);
+    if(!el) return;
+    el.classList.remove('bounce','shake');
+    void el.offsetWidth;
+    el.classList.add(good ? 'bounce' : 'shake');
+  });
 }
 
 /* ============================================================
@@ -343,14 +552,19 @@ function nextMath(){
   const leavesB = showLeaves ? LEAF.repeat(b) : "";
 
   stage().innerHTML = `
-    <div class="koko bounce" style="font-size:clamp(70px,18vw,120px)">🐨</div>
-    <div class="question">${a} ${opSym} ${b} = ?</div>
+    ${stageHeader('clamp(54px,13vw,90px)')}
+    <div class="vsum">
+      <span class="op"></span><span class="num">${a}</span>
+      <span class="op">${opSym}</span><span class="num">${b}</span>
+      <span class="bar"></span>
+      <span class="ans">?</span>
+    </div>
     ${showLeaves ? `
       <div class="visuals">
         <span class="vgroup">${leavesA}</span>
         <span class="vop">${opSym}</span>
         <span class="vgroup">${leavesB}</span>
-      </div>` : `<div class="speech">Can you work it out? 🌿</div>`}
+      </div>` : ``}
     <div class="choices">
       ${choices.map(c=>`<button class="choice" data-v="${c}">${c}</button>`).join("")}
     </div>`;
@@ -374,6 +588,128 @@ function answerMath(btn, val, answer){
   }
 }
 function disableChoices(){ stage().querySelectorAll('.choice').forEach(b=>b.disabled=true); }
+
+/* ============================================================
+   GAME 1b — Story Problems (word problems, +/- within 20)
+   Reading-comprehension style: a little story, then a question.
+   ============================================================ */
+const STORY_FRIENDS = ["Mimi","Pip","Bella","Theo","Ruby","Max"];
+const STORY_TEMPLATES = [
+  // ADDITION
+  { op:"+", emoji:"🍎", build:(a,b,f)=>`Koko has ${a} apples 🍎. ${f} gives her ${b} more. How many apples does Koko have now?` },
+  { op:"+", emoji:"🌿", build:(a,b,f)=>`Koko picked ${a} leaves 🌿. Then she picked ${b} more. How many leaves in all?` },
+  { op:"+", emoji:"🐦", build:(a,b,f)=>`${a} birds 🐦 sat in the tree. ${b} more flew in. How many birds are there now?` },
+  { op:"+", emoji:"🍓", build:(a,b,f)=>`Koko had ${a} strawberries 🍓. ${f} gave her ${b} more. How many does she have altogether?` },
+  // SUBTRACTION
+  { op:"-", emoji:"🍎", build:(a,b,f)=>`Koko has ${a} apples 🍎. She gives ${b} to her friend ${f}. How many apples are left?` },
+  { op:"-", emoji:"🎈", build:(a,b,f)=>`Koko had ${a} balloons 🎈. ${b} of them flew away. How many balloons are left?` },
+  { op:"-", emoji:"🍪", build:(a,b,f)=>`There were ${a} cookies 🍪. Koko ate ${b}. How many cookies are left?` },
+  { op:"-", emoji:"🌸", build:(a,b,f)=>`Koko had ${a} flowers 🌸. ${b} blew away in the wind. How many flowers are left?` },
+];
+
+function nextWord(){
+  const t = pick(STORY_TEMPLATES);
+  const friend = pick(STORY_FRIENDS);
+  let a, b, answer;
+  if(t.op==="+"){
+    a = 1 + rand(12);
+    b = 1 + rand(Math.min(12, 20 - a));   // keep total within 20
+    answer = a + b;
+  } else {
+    a = 3 + rand(15);                      // 3..17
+    b = 1 + rand(a - 1);                   // 1..a-1, never more than she has
+    answer = a - b;
+  }
+
+  // wrong options near the answer
+  const opts = new Set([answer]);
+  while(opts.size < 3){
+    let d = answer + (rand(5) - 2);
+    if(d < 0) d = answer + 1 + rand(3);
+    opts.add(d);
+  }
+  const choices = shuffle([...opts]);
+
+  // picture hint: show the items (start amount), countable when small
+  const showPics = a <= 12;
+  const pics = showPics ? t.emoji.repeat(a) : "";
+
+  stage().innerHTML = `
+    ${stageHeader('clamp(50px,12vw,82px)')}
+    <div class="speech" style="font-size:clamp(19px,4.6vw,27px); line-height:1.35; max-width:600px">${t.build(a,b,friend)}</div>
+    ${showPics ? `<div class="visuals" style="font-size:clamp(22px,6vw,40px)"><span class="vgroup">${pics}</span></div>` : ``}
+    <div class="choices">
+      ${choices.map(c=>`<button class="choice" data-v="${c}">${c}</button>`).join("")}
+    </div>`;
+
+  stage().querySelectorAll('.choice').forEach(btn=>{
+    btn.addEventListener('click', ()=> answerWord(btn, +btn.dataset.v, answer));
+  });
+}
+
+function answerWord(btn, val, answer){
+  if(btn.disabled) return;
+  if(val === answer){
+    btn.classList.add('right'); sndRight(); reactKoko(true);
+    disableChoices();
+    setTimeout(()=>{ addStar(); if(stars < STARS_FOR_REWARD) nextWord(); }, 800);
+  } else {
+    btn.classList.add('wrong'); btn.disabled = true; sndWrong(); reactKoko(false);
+    setTimeout(()=>{ btn.classList.remove('wrong'); btn.disabled=false; }, 600);
+  }
+}
+
+/* ============================================================
+   GAME 1c — Skip Counting (by 2s, 5s, 10s, and 3s later on)
+   Show a sequence of "stepping stones" with one missing.
+   ============================================================ */
+function nextSkip(){
+  const steps = journeyStage >= 4 ? [2,5,10,3] : [2,5,10];
+  const step = pick(steps);
+  const startMul = 1 + rand(3);            // start the run at step*1..3
+  const seq = [];
+  for(let i=0;i<5;i++) seq.push(step * (startMul + i));
+
+  const hideIdx = 2 + rand(3);             // hide one of the last three (gentle)
+  const answer = seq[hideIdx];
+
+  // wrong options: usually one step off, never negative
+  const opts = new Set([answer]);
+  while(opts.size < 3){
+    let d = answer + (rand(3) - 1) * step; // -step, 0, +step
+    if(d === answer) d = answer + step * (1 + rand(2));
+    if(d > 0) opts.add(d);
+  }
+  const choices = shuffle([...opts]);
+
+  stage().innerHTML = `
+    ${stageHeader('clamp(50px,12vw,82px)')}
+    <div class="speech">Count by ${step}s! Which number is missing? 🌿</div>
+    <div class="seq">
+      ${seq.map((n,i)=> i===hideIdx
+        ? `<span class="stone q">?</span>`
+        : `<span class="stone">${n}</span>`).join("")}
+    </div>
+    <div class="choices">
+      ${choices.map(c=>`<button class="choice" data-v="${c}">${c}</button>`).join("")}
+    </div>`;
+
+  stage().querySelectorAll('.choice').forEach(btn=>{
+    btn.addEventListener('click', ()=> answerSkip(btn, +btn.dataset.v, answer));
+  });
+}
+
+function answerSkip(btn, val, answer){
+  if(btn.disabled) return;
+  if(val === answer){
+    btn.classList.add('right'); sndRight(); reactKoko(true);
+    disableChoices();
+    setTimeout(()=>{ addStar(); if(stars < STARS_FOR_REWARD) nextSkip(); }, 700);
+  } else {
+    btn.classList.add('wrong'); btn.disabled = true; sndWrong(); reactKoko(false);
+    setTimeout(()=>{ btn.classList.remove('wrong'); btn.disabled=false; }, 600);
+  }
+}
 
 /* ============================================================
    GAME 2 — Shapes & Patterns
@@ -411,7 +747,7 @@ function findShape(){
   let found = 0;
 
   stage().innerHTML = `
-    <div class="koko bounce" style="font-size:clamp(60px,15vw,100px)">🐨</div>
+    ${stageHeader('clamp(50px,12vw,82px)')}
     <div class="speech">Tap all the <b>${target.name}s</b>! ${target.svg(targetColor)}</div>
     <div class="choices" id="shapeGrid">
       ${cells.map((c,i)=>`<button class="shapebtn" data-i="${i}" data-t="${c.isTarget?1:0}">${c.shape.svg(c.color)}</button>`).join("")}
@@ -464,7 +800,7 @@ function finishPattern(){
   const options = shuffle(optSet);
 
   stage().innerHTML = `
-    <div class="koko bounce" style="font-size:clamp(60px,15vw,100px)">🐨</div>
+    ${stageHeader('clamp(50px,12vw,82px)')}
     <div class="speech">What comes next? 🌿</div>
     <div class="pattern">
       ${shown.map(c=>`<span class="pcell">${c.shape.svg(c.color)}</span>`).join("")}

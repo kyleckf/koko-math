@@ -2,9 +2,13 @@
 
 A fun, self-contained math game for a 6-year-old. One file, no internet needed once loaded.
 
-**Two games:**
-- ➕➖ **Add & Subtract within 20** — with countable leaves and a difficulty that grows as she gets answers right
+**Four games:**
+- ➕➖ **Add & Subtract within 20** — shown in vertical/stacked column form (number on top, number below the line), with countable leaves and a difficulty that grows as she gets answers right
+- 🍎 **Story Problems** — read-and-solve word problems ("Koko has 5 apples, she gives 2 to Mimi — how many are left?"), with picture hints
+- 🔢 **Skip Counting** — fill the missing number when counting by 2s, 5s, and 10s (3s appear later in the journey)
 - 🔺 **Shapes & Patterns** — "tap all the triangles" and "what comes next" pattern puzzles
+
+**The journey 🗺️:** It's a 10-stop adventure. Before each stop, a **Mario-style world map** shows the straight path of 10 stops — where Koko is now, which animal lives at this stop, and the **castle 🏰 at the end** as the goal. Every **5 correct answers** completes a stop, where Koko meets a new animal friend (Bonnie the Bunny, Felix the Fox, … Leo the Lion). Koko and that friend appear together during the stop's questions, a little map shows how far she's come, and she can keep going or pick another game at each stop. Finish all 10 stops and **every friend comes out to cheer** — then she can play again. Progress carries across games, so she can mix activities along the way.
 
 **Kid-friendly by design:** big touch buttons, Koko the koala cheers her on, star rewards with confetti every 5 stars, gentle "try again" (never a scary game-over), and a mute button.
 
