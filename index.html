@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Koko's Math Adventure</title>
+<style>
+  :root {
+    --leaf:   #8bc34a;
+    --leaf-d: #689f38;
+    --sky:    #aee7ff;
+    --sky2:   #d6f3ff;
+    --bark:   #9c8061;
+    --sun:    #ffd54f;
+    --pink:   #ff8fb1;
+    --ink:    #3a4a3a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Comic Sans MS", "Chalkboard SE", "Baloo", system-ui, sans-serif;
+    background: linear-gradient(180deg, var(--sky) 0%, var(--sky2) 60%, #eaffd6 100%);
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* ---------- screens ---------- */
+  .screen {
+    position: fixed; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+    text-align: center;
+  }
+  .screen.active { display: flex; animation: pop .35s ease; }
+
+  /* ---------- top bar (in games) ---------- */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 8px) 14px 8px;
+    z-index: 20;
+  }
+  .pill {
+    background: #fff; border-radius: 999px;
+    padding: 8px 16px; font-size: clamp(18px, 4.5vw, 26px); font-weight: bold;
+    box-shadow: 0 4px 0 rgba(0,0,0,.08);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .iconbtn {
+    border: none; background: #fff; border-radius: 999px;
+    width: 52px; height: 52px; font-size: 26px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.12);
+    cursor: pointer;
+  }
+  .iconbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+
+  /* ---------- koala ---------- */
+  .koko { font-size: clamp(90px, 26vw, 170px); line-height: 1; display: inline-block; }
+  .koko.bounce { animation: bounce .6s ease; }
+  .koko.shake  { animation: shake .5s ease; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 30%{transform:translateY(-30px) scale(1.08)} 60%{transform:translateY(0) scale(.96)} }
+  @keyframes shake  { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-7deg)} 75%{transform:rotate(7deg)} }
+  @keyframes pop    { from{transform:scale(.92); opacity:0} to{transform:scale(1); opacity:1} }
+
+  h1 { font-size: clamp(34px, 9vw, 64px); margin: 6px 0; color: var(--leaf-d); text-shadow: 0 3px 0 #fff; }
+  .speech {
+    background:#fff; border-radius: 26px; padding: 14px 22px;
+    font-size: clamp(20px, 5vw, 30px); font-weight: bold;
+    box-shadow: 0 6px 0 rgba(0,0,0,.08); margin: 10px 0 4px; max-width: 90vw;
+  }
+
+  /* ---------- big buttons ---------- */
+  .bigbtn {
+    border: none; cursor: pointer;
+    font-family: inherit; font-weight: bold;
+    border-radius: 28px; padding: 22px 26px; margin: 10px;
+    font-size: clamp(22px, 5.5vw, 32px);
+    color: #fff; min-width: 240px;
+    box-shadow: 0 7px 0 rgba(0,0,0,.18);
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    transition: transform .05s;
+  }
+  .bigbtn:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  .bigbtn.green { background: linear-gradient(180deg,#9ccc65,#689f38); }
+  .bigbtn.blue  { background: linear-gradient(180deg,#5bc6f0,#2196c9); }
+  .bigbtn.pink  { background: linear-gradient(180deg,#ff9ebd,#f06292); }
+  .bigbtn.sun   { background: linear-gradient(180deg,#ffd86b,#ffb300); color: var(--ink); }
+
+  /* ---------- question area ---------- */
+  .stage {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 90px 14px 24px; gap: 10px;
+  }
+  .question {
+    font-size: clamp(40px, 12vw, 96px); font-weight: bold; color: var(--leaf-d);
+    text-shadow: 0 3px 0 #fff; letter-spacing: 2px;
+  }
+  .visuals {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 8px; max-width: 92vw; font-size: clamp(24px, 7vw, 44px);
+  }
+  .vgroup { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: center;
+            background: rgba(255,255,255,.5); border-radius: 18px; padding: 8px 12px; }
+  .vop { font-size: clamp(34px, 9vw, 60px); font-weight: bold; color: var(--bark); }
+
+  .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 8px; }
+  .choice {
+    border: none; cursor: pointer; font-family: inherit;
+    width: clamp(96px, 26vw, 150px); height: clamp(96px, 26vw, 150px);
+    border-radius: 26px; font-size: clamp(40px, 11vw, 64px); font-weight: bold;
+    background: #fff; color: var(--leaf-d);
+    box-shadow: 0 7px 0 rgba(0,0,0,.14);
+  }
+  .choice:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.14); }
+  .choice.right { background: var(--leaf); color:#fff; animation: bounce .5s; }
+  .choice.wrong { background: #ffcdd2; }
+
+  /* shapes */
+  .shape { display:inline-block; }
+  .shapebtn {
+    background:#fff; border:none; border-radius:24px; cursor:pointer;
+    width: clamp(90px,24vw,140px); height: clamp(90px,24vw,140px);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 7px 0 rgba(0,0,0,.14); margin:6px;
+  }
+  .shapebtn:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.14); }
+  .shapebtn.picked { outline: 6px solid var(--sun); }
+  .shapebtn.right { background: var(--leaf); }
+  .shapebtn.wrong { background: #ffcdd2; }
+  .pattern { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; }
+  .pcell {
+    width: clamp(58px,15vw,90px); height: clamp(58px,15vw,90px);
+    display:flex; align-items:center; justify-content:center;
+    background: rgba(255,255,255,.65); border-radius:18px;
+  }
+  .pcell.q { background: var(--sun); font-size: clamp(40px,10vw,60px); font-weight:bold; color:#fff; }
+
+  /* ---------- stars ---------- */
+  .stars { display:flex; gap:4px; font-size: clamp(20px,5vw,28px); }
+  .star.off { filter: grayscale(1) opacity(.35); }
+
+  /* ---------- confetti / reward ---------- */
+  #reward {
+    position: fixed; inset:0; z-index: 50; display:none;
+    align-items:center; justify-content:center; flex-direction:column;
+    background: rgba(0,0,0,.25); backdrop-filter: blur(2px);
+  }
+  #reward.show { display:flex; animation: pop .3s; }
+  .rewardcard {
+    background:#fff; border-radius:34px; padding:30px 34px; text-align:center;
+    box-shadow: 0 12px 0 rgba(0,0,0,.15); max-width: 90vw;
+  }
+  .confetti { position:fixed; top:-20px; font-size:26px; z-index:49; pointer-events:none; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); opacity:.9; } }
+
+  .footnote { position: fixed; bottom: 10px; font-size: 14px; color:#789; opacity:.8; }
+</style>
+</head>
+<body>
+
+<!-- ================= START ================= -->
+<section id="start" class="screen active">
+  <div class="koko" id="kokoStart">🐨</div>
+  <h1>Koko's Math Adventure</h1>
+  <div class="speech" id="hello">Hi! I'm Koko. Let's play! 🌿</div>
+  <button class="bigbtn green" onclick="goMenu()">▶ Start</button>
+  <div class="footnote">Tap Start to play</div>
+</section>
+
+<!-- ================= MENU ================= -->
+<section id="menu" class="screen">
+  <div class="koko">🐨</div>
+  <div class="speech">What shall we play?</div>
+  <button class="bigbtn green" onclick="startMath()">➕➖ Add &amp; Subtract</button>
+  <button class="bigbtn blue"  onclick="startShapes()">🔺 Shapes &amp; Patterns</button>
+</section>
+
+<!-- ================= GAME (shared shell) ================= -->
+<section id="game" class="screen" style="display:none">
+  <div class="topbar">
+    <button class="iconbtn" onclick="goMenu()" title="Home">🏠</button>
+    <div class="pill"><span class="stars" id="starRow"></span></div>
+    <button class="iconbtn" id="muteBtn" onclick="toggleMute()" title="Sound">🔊</button>
+  </div>
+  <div class="stage" id="stage"><!-- filled by JS --></div>
+</section>
+
+<!-- ================= REWARD ================= -->
+<div id="reward">
+  <div class="rewardcard">
+    <div class="koko bounce">🐨</div>
+    <h1 style="margin:4px 0">Hooray!</h1>
+    <div class="speech" id="rewardMsg">You earned 5 stars! ⭐</div>
+    <button class="bigbtn sun" onclick="closeReward()">Keep Playing ▶</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Koko's Math Adventure — single-file kids math game
+   Two games: Add/Subtract within 20, Shapes & Patterns
+   ============================================================ */
+
+const CHILD_NAME = ""; // optional: put her name here, e.g. "Mia"
+
+/* ---------- tiny sound engine (no audio files) ---------- */
+let muted = false;
+let audioCtx = null;
+function beep(freq, dur, type="sine", when=0, vol=0.2) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime + when;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.start(t); o.stop(t + dur);
+  } catch(e){}
+}
+const sndRight = () => { beep(660,.12,"triangle",0); beep(880,.18,"triangle",.12); beep(1175,.25,"triangle",.26); };
+const sndWrong = () => { beep(300,.18,"sine",0,.15); };
+const sndStar  = () => { beep(988,.1,"square",0,.12); beep(1319,.18,"square",.1,.12); };
+const sndTap   = () => { beep(520,.05,"sine",0,.08); };
+function toggleMute(){
+  muted = !muted;
+  document.getElementById('muteBtn').textContent = muted ? "🔇" : "🔊";
+  if(!muted) sndTap();
+}
+
+/* ---------- state ---------- */
+let stars = 0;
+const STARS_FOR_REWARD = 5;
+let mathLevel = 1;            // ramps up
+let currentGame = null;       // 'math' | 'shapes'
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const stage = () => $('stage');
+const rand = n => Math.floor(Math.random()*n);
+const pick = arr => arr[rand(arr.length)];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{ s.classList.remove('active'); s.style.display='none'; });
+  const el = $(id); el.style.display='flex'; el.classList.add('active');
+}
+
+function renderStars(){
+  let html = "";
+  for(let i=0;i<STARS_FOR_REWARD;i++) html += `<span class="star ${i<stars?'':'off'}">⭐</span>`;
+  $('starRow').innerHTML = html;
+}
+
+function addStar(){
+  stars++; sndStar(); renderStars();
+  if(stars >= STARS_FOR_REWARD){
+    setTimeout(showReward, 500);
+  }
+}
+
+/* ---------- navigation ---------- */
+function goMenu(){ currentGame=null; showScreen('menu'); }
+function startMath(){ currentGame='math'; stars=0; mathLevel=1; showScreen('game'); renderStars(); nextMath(); }
+function startShapes(){ currentGame='shapes'; stars=0; showScreen('game'); renderStars(); nextShapes(); }
+
+/* ---------- reward / confetti ---------- */
+function showReward(){
+  $('rewardMsg').textContent = "You earned 5 stars! ⭐ Great job" + (CHILD_NAME?(", "+CHILD_NAME):"") + "!";
+  $('reward').classList.add('show');
+  launchConfetti();
+}
+function closeReward(){
+  $('reward').classList.remove('show');
+  stars = 0; renderStars();
+  if(currentGame==='math') nextMath(); else nextShapes();
+}
+function launchConfetti(){
+  const emojis = ["🎉","⭐","🌿","🐨","💚","🎈","✨"];
+  for(let i=0;i<28;i++){
+    const c = document.createElement('div');
+    c.className='confetti'; c.textContent = pick(emojis);
+    c.style.left = rand(100)+'vw';
+    const dur = 1.6 + Math.random()*1.6;
+    c.style.animation = `fall ${dur}s linear ${Math.random()*0.5}s forwards`;
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(), (dur+1)*1000);
+  }
+}
+
+/* ---------- koala reaction ---------- */
+function reactKoko(good){
+  // briefly show a reacting koala face in the stage if present
+  const k = document.querySelector('#stage .koko');
+  if(k){
+    k.classList.remove('bounce','shake');
+    void k.offsetWidth;
+    k.classList.add(good?'bounce':'shake');
+    k.textContent = good ? "🐨" : "🐨";
+  }
+}
+
+/* ============================================================
+   GAME 1 — Add & Subtract within 20 (with picture support)
+   ============================================================ */
+const LEAF = "🌿";
+function nextMath(){
+  // difficulty: level grows the max number toward 20
+  const max = Math.min(20, 6 + mathLevel*2);     // 8,10,12,...up to 20
+  const isAdd = Math.random() < 0.55;
+  let a, b, answer, opSym;
+
+  if(isAdd){
+    a = 1 + rand(Math.max(2, max-1));
+    b = 1 + rand(Math.max(2, max - a));
+    answer = a + b; opSym = "+";
+  } else {
+    a = 2 + rand(max-1);
+    b = 1 + rand(a);            // ensure non-negative
+    answer = a - b; opSym = "−";
+  }
+
+  // wrong options near the answer
+  const opts = new Set([answer]);
+  while(opts.size < 3){
+    let d = answer + (rand(5)-2);
+    if(d<0) d = answer + 1 + rand(3);
+    opts.add(d);
+  }
+  const choices = shuffle([...opts]);
+
+  // build visuals (leaves) — only show when numbers are small enough to count comfortably
+  const showLeaves = a <= 12 && b <= 12;
+  const leavesA = showLeaves ? LEAF.repeat(a) : "";
+  const leavesB = showLeaves ? LEAF.repeat(b) : "";
+
+  stage().innerHTML = `
+    <div class="koko bounce" style="font-size:clamp(70px,18vw,120px)">🐨</div>
+    <div class="question">${a} ${opSym} ${b} = ?</div>
+    ${showLeaves ? `
+      <div class="visuals">
+        <span class="vgroup">${leavesA}</span>
+        <span class="vop">${opSym}</span>
+        <span class="vgroup">${leavesB}</span>
+      </div>` : `<div class="speech">Can you work it out? 🌿</div>`}
+    <div class="choices">
+      ${choices.map(c=>`<button class="choice" data-v="${c}">${c}</button>`).join("")}
+    </div>`;
+
+  stage().querySelectorAll('.choice').forEach(btn=>{
+    btn.addEventListener('click', ()=> answerMath(btn, +btn.dataset.v, answer));
+  });
+}
+
+function answerMath(btn, val, answer){
+  if(btn.disabled) return;
+  if(val === answer){
+    btn.classList.add('right'); sndRight(); reactKoko(true);
+    disableChoices();
+    mathLevel = Math.min(8, mathLevel+1);
+    setTimeout(()=>{ addStar(); if(stars < STARS_FOR_REWARD) nextMath(); }, 700);
+  } else {
+    btn.classList.add('wrong'); btn.disabled = true; sndWrong(); reactKoko(false);
+    // gently dim the wrong one and let her try again
+    setTimeout(()=>{ btn.classList.remove('wrong'); btn.disabled=false; }, 600);
+  }
+}
+function disableChoices(){ stage().querySelectorAll('.choice').forEach(b=>b.disabled=true); }
+
+/* ============================================================
+   GAME 2 — Shapes & Patterns
+   Alternates: "find the shape" and "finish the pattern"
+   ============================================================ */
+const SHAPES = [
+  {name:"circle",  svg:c=>`<svg width="80" height="80"><circle cx="40" cy="40" r="34" fill="${c}"/></svg>`},
+  {name:"square",  svg:c=>`<svg width="80" height="80"><rect x="10" y="10" width="60" height="60" rx="8" fill="${c}"/></svg>`},
+  {name:"triangle",svg:c=>`<svg width="80" height="80"><polygon points="40,8 74,70 6,70" fill="${c}"/></svg>`},
+  {name:"star",    svg:c=>`<svg width="80" height="80"><polygon points="40,6 49,30 75,30 54,46 62,72 40,56 18,72 26,46 5,30 31,30" fill="${c}"/></svg>`},
+  {name:"heart",   svg:c=>`<svg width="80" height="80"><path d="M40 70 C5 45 12 16 33 24 C40 27 40 27 40 33 C40 27 40 27 47 24 C68 16 75 45 40 70 Z" fill="${c}"/></svg>`},
+];
+const COLORS = ["#ef5350","#42a5f5","#66bb6a","#ffca28","#ab47bc","#ff7043"];
+
+let shapeMode = 0; // toggle
+function nextShapes(){
+  shapeMode = 1 - shapeMode;
+  if(shapeMode===0) findShape(); else finishPattern();
+}
+
+/* --- find the shape --- */
+function findShape(){
+  const target = pick(SHAPES);
+  const targetColor = pick(COLORS);
+  // build a grid: a few targets + distractors
+  const total = 6;
+  const numTargets = 2 + rand(2); // 2-3 targets
+  let cells = [];
+  for(let i=0;i<numTargets;i++) cells.push({shape:target, color:pick(COLORS), isTarget:true});
+  while(cells.length < total){
+    const s = pick(SHAPES.filter(s=>s.name!==target.name));
+    cells.push({shape:s, color:pick(COLORS), isTarget:false});
+  }
+  cells = shuffle(cells);
+  let found = 0;
+
+  stage().innerHTML = `
+    <div class="koko bounce" style="font-size:clamp(60px,15vw,100px)">🐨</div>
+    <div class="speech">Tap all the <b>${target.name}s</b>! ${target.svg(targetColor)}</div>
+    <div class="choices" id="shapeGrid">
+      ${cells.map((c,i)=>`<button class="shapebtn" data-i="${i}" data-t="${c.isTarget?1:0}">${c.shape.svg(c.color)}</button>`).join("")}
+    </div>`;
+
+  stage().querySelectorAll('.shapebtn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      if(btn.disabled) return;
+      if(btn.dataset.t==="1"){
+        btn.classList.add('right'); btn.disabled=true; sndStar(); found++;
+        if(found===numTargets){
+          reactKoko(true); sndRight();
+          setTimeout(()=>{ addStar(); if(stars<STARS_FOR_REWARD) nextShapes(); }, 700);
+        }
+      } else {
+        btn.classList.add('wrong'); sndWrong(); reactKoko(false);
+        setTimeout(()=>btn.classList.remove('wrong'), 500);
+      }
+    });
+  });
+}
+
+/* --- finish the pattern --- */
+function finishPattern(){
+  // pattern of shapes (and/or colors). Show sequence, last is "?"
+  const useColorPattern = Math.random()<0.5;
+  const len = 5; // 4 shown + 1 question  (actually show 4, ask 5th)
+  let seq = [];
+  if(useColorPattern){
+    // ABAB or ABCABC color pattern, same shape
+    const shape = pick(SHAPES);
+    const palette = shuffle(COLORS).slice(0, 2 + rand(2)); // 2-3 colors
+    for(let i=0;i<len;i++) seq.push({shape, color: palette[i % palette.length]});
+  } else {
+    // shape pattern, same-ish colors
+    const shapes = shuffle(SHAPES).slice(0, 2 + rand(2));
+    const color = pick(COLORS);
+    for(let i=0;i<len;i++) seq.push({shape: shapes[i % shapes.length], color});
+  }
+  const answer = seq[len-1];
+  const shown = seq.slice(0, len-1);
+
+  // options: correct + distractors
+  const optSet = [answer];
+  const pool = shuffle(SHAPES.flatMap(s=>COLORS.map(c=>({shape:s,color:c}))));
+  for(const o of pool){
+    if(optSet.length>=3) break;
+    if(!(o.shape.name===answer.shape.name && o.color===answer.color)) optSet.push(o);
+  }
+  const options = shuffle(optSet);
+
+  stage().innerHTML = `
+    <div class="koko bounce" style="font-size:clamp(60px,15vw,100px)">🐨</div>
+    <div class="speech">What comes next? 🌿</div>
+    <div class="pattern">
+      ${shown.map(c=>`<span class="pcell">${c.shape.svg(c.color)}</span>`).join("")}
+      <span class="pcell q">?</span>
+    </div>
+    <div class="choices" style="margin-top:18px">
+      ${options.map((o,i)=>`<button class="shapebtn" data-i="${i}">${o.shape.svg(o.color)}</button>`).join("")}
+    </div>`;
+
+  stage().querySelectorAll('.shapebtn').forEach((btn,i)=>{
+    btn.addEventListener('click', ()=>{
+      if(btn.disabled) return;
+      const o = options[i];
+      if(o.shape.name===answer.shape.name && o.color===answer.color){
+        btn.classList.add('right'); sndRight(); reactKoko(true);
+        stage().querySelectorAll('.shapebtn').forEach(b=>b.disabled=true);
+        setTimeout(()=>{ addStar(); if(stars<STARS_FOR_REWARD) nextShapes(); }, 700);
+      } else {
+        btn.classList.add('wrong'); sndWrong(); reactKoko(false);
+        setTimeout(()=>btn.classList.remove('wrong'), 500);
+      }
+    });
+  });
+}
+
+/* ---------- greeting with optional name ---------- */
+(function init(){
+  if(CHILD_NAME){
+    $('hello').textContent = `Hi ${CHILD_NAME}! I'm Koko. Let's play! 🌿`;
+  }
+  // tap koala on start screen for a giggle
+  $('kokoStart').addEventListener('click', ()=>{
+    $('kokoStart').classList.remove('bounce'); void $('kokoStart').offsetWidth;
+    $('kokoStart').classList.add('bounce'); sndTap();
+  });
+})();
+</script>
+</body>
+</html>
